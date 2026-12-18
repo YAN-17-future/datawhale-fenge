@@ -6,7 +6,7 @@
 
 **技术栈**　Python、NumPy、PyTorch、Matplotlib、Jupyter 和标准库 `unittest`。
 
-当前只交付本计划。以下文件路径用于自有仓库，提交到 Datawhale 时的章节位置和导航改动另定。
+以下文件路径用于自有仓库，提交到 Datawhale 时的章节位置和导航改动另定。首次 CPU 实测结果、复现步骤与真实数据的进阶选项见[入门文档](../../geometry_segmentation/README.md)。
 
 ## 论文与代码参考
 
