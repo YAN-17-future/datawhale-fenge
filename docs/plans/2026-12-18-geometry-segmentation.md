@@ -8,6 +8,15 @@
 
 当前只交付本计划。以下文件路径用于自有仓库，提交到 Datawhale 时的章节位置和导航改动另定。
 
+## 论文与代码参考
+
+| 论文 | 落到小实验里的做法 | 可查阅的代码 |
+| --- | --- | --- |
+| Ronneberger 等，U-Net，MICCAI 2015 | 解码的每一级将上采样特征与同尺度的编码特征沿通道拼接。在 notebook 中打印拼接前后的形状，解释浅层特征如何把局部空间信息传给解码器。 | [论文](https://doi.org/10.1007/978-3-319-24574-4_28) · [作者的 Caffe / MATLAB 发布页](https://lmb.informatik.uni-freiburg.de/people/ronneber/u-net/) · [PyTorch 解码器参考 v0.3.3](https://github.com/qubvel-org/segmentation_models.pytorch/blob/v0.3.3/segmentation_models_pytorch/decoders/unet/decoder.py#L35-L41) · [MIT 许可证](https://github.com/qubvel-org/segmentation_models.pytorch/blob/v0.3.3/LICENSE) |
+| Long 等，Fully Convolutional Networks for Semantic Segmentation，CVPR 2015 | 把整图分类的输出改成与输入一一对应的像素预测。解码时显式指定目标高宽，损失计算前检查 logits 与掩码的形状完全一致。 | [CVF 论文](https://www.cv-foundation.org/openaccess/content_cvpr_2015/html/Long_Fully_Convolutional_Networks_2015_CVPR_paper.html) · [作者的 Caffe 实现及 BSD-2 声明](https://github.com/shelhamer/fcn.berkeleyvision.org/blob/master/README.md#L20-L22) · [torchvision 尺寸恢复参考 v0.16.2](https://github.com/pytorch/vision/blob/v0.16.2/torchvision/models/segmentation/_utils.py#L20-L28) · [BSD-3-Clause 许可证](https://github.com/pytorch/vision/blob/v0.16.2/LICENSE) |
+
+两套 PyTorch 代码参考版本均发布于 2023 年。实验模块用基础 PyTorch 算子独立实现，保留论文和参考代码的署名链接。若后续直接移植代码片段，在文件中保留原版权和许可声明，并核对与上游 GPL-3.0 的兼容性。[上游许可证](https://github.com/datawhalechina/dive-into-cv-pytorch/blob/master/LICENSE)
+
 ## 一、生成数据并核对图像与掩码
 
 - [ ] 在 `geometry_segmentation/shapes.py` 实现 `generate_sample(rng, size=64)`，返回一张 RGB 图像 `[3, H, W]` 和对应的二值掩码 `[1, H, W]`。用同一像素网格计算圆形和矩形的范围，图形像素取 `1`，背景取 `0`，重叠区域按并集标注。颜色、位置、大小和背景可变化。
@@ -22,14 +31,14 @@
 
 ## 三、跑通 CPU 训练和预测
 
-- [ ] 在 `geometry_segmentation/geometry_segmentation.ipynb` 展示数据检查、模型、训练与评估的完整流程。编码依次经过 `64 → 32 → 16` 三种空间分辨率，解码逐步恢复 `16 → 32 → 64`，最后用 `1×1` 卷积输出 `[B, 1, H, W]` 的 logits。用实际张量形状展示输出如何对齐掩码。Notebook 复用数据和指标模块。
+- [ ] 在 `geometry_segmentation/geometry_segmentation.ipynb` 展示数据检查、模型、训练与评估的完整流程。编码依次经过 `64 → 32 → 16` 三种空间分辨率。每级解码按对应编码特征的高宽上采样，再沿通道拼接，用 `1×1` 卷积从最终特征输出 `[B, 1, H, W]` 的 logits。展示训练样本的张量形状，并用 `63×65` 输入检查奇数边长同样能准确恢复。Notebook 复用数据和指标模块。
 - [ ] 用 `BCEWithLogitsLoss(reduction="none")` 展示每个位置的损失，再对像素与批次取均值反向传播。默认用 CPU、批次大小 16 和 4 个 epoch 作为首轮配置，记录训练用时及各轮损失。结束后用固定权重在测试集推理，`sigmoid` 后以 `0.5` 为阈值生成二值掩码，计算 IoU 和 Dice。训练轮数与阈值在查看最终测试分数前确定。
 - [ ] 安装依赖后，从仓库根目录运行 `jupyter nbconvert --to notebook --execute --inplace geometry_segmentation/geometry_segmentation.ipynb`。预期所有单元格在新内核中按顺序执行完成，输出训练用时和测试集两项指标。训练和评估全程使用本地生成数据。以约一分钟内完成默认 CPU 训练为首轮目标，交付时记录实测配置和耗时。
 
 ## 四、选出真实预测并完成教材
 
 - [ ] 在 notebook 中输出两组真实模型预测，并导出 `geometry_segmentation/assets/prediction_comparison.png`。选一张掩码基本贴合、IoU 高的样本，以及一张有明显漏分或误分的样本。每组展示原图、真值、预测、误差叠图与两项指标，标记样本编号并说明观察到的错误。优先从同一次测试运行中选择。如果测试集缺少明显失败，按预先设定的低对比度参数用种子 `2028` 生成挑战样本，单独标注来源，常规测试均值仍只统计原测试集。
-- [ ] 在 `geometry_segmentation/README.md` 写入门讲解、依赖、CPU 运行命令、复现配置和预测对比。用同一个像素位置串起标签、logit、损失和阈值，再用手算例解释 IoU 和 Dice 的分母。讲明合成实验仅评估当前生成规则下的表现，真实图像的纹理、光照、遮挡和标注差异超出这个实验的验证范围。
+- [ ] 在 `geometry_segmentation/README.md` 写入门讲解、依赖、CPU 运行命令、复现配置和预测对比。用同一个像素位置串起标签、logit、损失和阈值，再用手算例解释 IoU 和 Dice 的分母。注明哪些设计借鉴了 U-Net 和 FCN。讲明合成实验仅评估当前生成规则下的表现，真实图像的纹理、光照、遮挡和标注差异超出这个实验的验证范围。
 - [ ] 加入前置学习提示。复用第二章的数据加载与训练循环，读过检测章节的读者可以拿边界框 IoU 对照掩码 IoU。链接到 [2.3 模型训练与验证](https://datawhalechina.github.io/dive-into-cv-pytorch/#/chapter02_image_classification_introduction/2.3_model_training_and_verification/README.md) 和 [3.1 目标检测基本概念](https://datawhalechina.github.io/dive-into-cv-pytorch/#/chapter03_object_detection_introduction/3_1.md)，完成实验无需先学检测。
 
 ## 验收与提交
