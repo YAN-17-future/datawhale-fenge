@@ -1,0 +1,40 @@
+{
+  "training_samples": 512,
+  "test_samples": 128,
+  "train_seed": 2031,
+  "test_seed": 2032,
+  "epochs": 8,
+  "image_size": 96,
+  "training_seconds": 57.57,
+  "training_bce": [
+    0.5962,
+    0.4774,
+    0.4118,
+    0.3677,
+    0.3642,
+    0.3514,
+    0.3332,
+    0.3296
+  ],
+  "mean_iou": 0.5707,
+  "mean_dice": 0.7002,
+  "best_image": "japanese_chin_43",
+  "worst_image": "Persian_273",
+  "examples": [
+    {
+      "name": "japanese_chin_43",
+      "iou": 0.9815,
+      "dice": 0.9907
+    },
+    {
+      "name": "german_shorthaired_5",
+      "iou": 0.3089,
+      "dice": 0.472
+    },
+    {
+      "name": "Persian_273",
+      "iou": 0.0003,
+      "dice": 0.0006
+    }
+  ]
+}

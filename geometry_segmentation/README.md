@@ -8,7 +8,7 @@
 
 ```powershell
 python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-python -m pip install numpy "matplotlib>=3.7" notebook nbconvert
+python -m pip install numpy "matplotlib>=3.7" "pillow>=9.1" notebook nbconvert
 python -m unittest discover -s tests -v
 python -m nbconvert --to notebook --execute --inplace geometry_segmentation/geometry_segmentation.ipynb
 ```
@@ -40,7 +40,7 @@ python -m nbconvert --to notebook --execute --inplace geometry_segmentation/geom
 
 ![两行结果依次展示原图、真值、预测和误差。上行只漏分了一个像素，下行漏掉了全部前景。](assets/prediction_comparison.png)
 
-在 Intel Core i9-14900HX 上，以 PyTorch `2.13.0+cpu` 使用 2 个线程训练 4 轮，训练循环实测 **3.29 秒**。平均训练损失从 `0.5219` 降到 `0.2722`，64 张常规测试图的平均 IoU 为 `0.9859`，平均 Dice 为 `0.9929`。耗时随机器和环境变化。
+在 Intel Core i9-14900HX 上，以 PyTorch `2.13.0+cpu` 使用 2 个线程训练 4 轮，两次训练循环分别耗时 **3.29 秒和 6.58 秒**。平均训练损失从 `0.5219` 降到 `0.2722`，64 张常规测试图的平均 IoU 为 `0.9859`，平均 Dice 为 `0.9929`。耗时随机器和环境变化。
 
 图的上行是常规测试样本 `#27`，IoU 为 `0.9981`、Dice 为 `0.9991`，只漏掉一个前景像素。下行是用固定种子 `2028` 生成的低对比度挑战样本。同一个模型把它的 666 个前景像素都判成背景，两项指标均为 `0`。误差图用橙色标出漏分，蓝色标出误分。挑战图独立于上述 64 张测试图。
 
@@ -50,11 +50,46 @@ python -m nbconvert --to notebook --execute --inplace geometry_segmentation/geom
 
 ## 进阶练习：换成真实图像
 
-最直接的下一步是 **Oxford-IIIT Pet**。牛津 VGG 发布的这套数据有 37 个猫狗品种的真实照片和逐像素三值掩码。可把宠物区域映射为前景、背景区域映射为背景，在损失、IoU 和 Dice 中跳过不确定边界。图像可以平滑缩放，标签用最近邻插值保持离散取值。`torchvision` 提供 `OxfordIIITPet(target_types="segmentation")` 及 `trainval`、`test` 两个官方划分。图像和标注合计约 800 MB，发布页标明 CC BY-SA 4.0。[牛津 VGG 数据页](https://www.robots.ox.ac.uk/~vgg/data/pets/) · [torchvision 读取文档](https://docs.pytorch.org/vision/stable/generated/torchvision.datasets.OxfordIIITPet.html)
+**Oxford-IIIT Pet** 收录了 37 个猫狗品种的照片。我们沿用几何图形实验的[三尺度模型](model.py)，在宠物照片上从头训练。两次实验的训练集、输入尺寸、训练轮数和有效像素范围各有不同，分数只用于解读各自的预测结果。[牛津 VGG 数据页](https://www.robots.ox.ac.uk/~vgg/data/pets/)
+
+### 运行 Oxford-IIIT Pet 实验
+
+从牛津官方下载[图像包](https://thor.robots.ox.ac.uk/~vgg/data/pets/images.tar.gz)和[标注包](https://thor.robots.ox.ac.uk/~vgg/data/pets/annotations.tar.gz)，合计约 800 MB。将两者解压到同一个目录，使目录下有 `images/`、`annotations/trimaps/`、`annotations/trainval.txt` 和 `annotations/test.txt`。压缩包的 MD5 可与 [torchvision 数据集定义](https://github.com/pytorch/vision/blob/v0.16.2/torchvision/datasets/oxford_iiit_pet.py)核对。
+
+在仓库根目录打开 PowerShell，设置数据路径并运行下面的命令。脚本会在数据目录的 `results/` 下生成 `pet_results.json` 和 `pet_predictions.png`。
+
+```powershell
+$petDir = "$env:LOCALAPPDATA/datawhale-fenge/oxford-pet"
+python -m geometry_segmentation.pet_experiment --data "$petDir"
+```
+
+[数据读取代码](pet_data.py)先检查每张原图和掩码的尺寸，再把两者缩放至 `96×96`。RGB 图像用双线性插值，掩码用最近邻插值保留类别编号。这里多了一类标签，直接把所有非零值当成前景会把整张图都选中。
+
+| 原始标签 | 含义 | 训练和评估方式 |
+| --- | --- | --- |
+| 1 | 宠物 | 前景 |
+| 2 | 背景 | 背景 |
+| 3 | 未分类 | 跳过该位置的损失，计算交集、并集和前景总数时也跳过 |
+
+[训练脚本](pet_experiment.py)用种子 `2031` 从官方 `trainval` 中抽取 512 张训练图，用种子 `2032` 从官方 `test` 中抽取 128 张测试图。两个子集互不重叠。训练 8 轮，批量 16，Adam 学习率 `0.003`，推理阈值 `0.5`。先计算每张图有效区域的前景 IoU 和 Dice，再分别取算术平均。
+
+### 对照预测和原始标注
+
+本机使用 2 个 CPU 线程，两次训练循环分别用时 **30.49 秒和 57.57 秒**，计时从图片读入内存后开始。两次的平均训练 BCE 都从 `0.5962` 降到 `0.3296`，128 张测试子集的平均 IoU 为 **0.5707**，Dice 为 **0.7002**。这些数字只覆盖本次抽取的子集。[复跑记录](assets/pet_results.json)
+
+生成的图按列展示照片、标注、预测和误差。橙色表示漏分，蓝色表示误分，灰色为忽略区域。按 IoU 从低到高排序后，依次展示最高分、第 13 名和最低分。读图时先把标注与原图对照，再看预测。
+
+| 样本 | IoU | Dice | 从图中能看到什么 |
+| --- | --- | --- | --- |
+| `japanese_chin_43` | 0.9815 | 0.9907 | 草地上的狗大部分轮廓贴合，腿和背部边缘有少量漏分。 |
+| `german_shorthaired_5` | 0.3089 | 0.4720 | 狗脚下的水面倒影被预测为前景，头部和背部有漏分。 |
+| `Persian_273` | 0.0003 | 0.0006 | 官方掩码将图像四角标为前景，猫身中心标为背景，疑似标注异常。该图按原标签计入均值，解读模型失误时参考上一行。 |
+
+数据来自 Parkhi 等人的《Cats and Dogs》（CVPR 2012）。牛津当前网页标示 CC BY-SA 4.0，压缩包内的 `annotations/README` 写有研究用途及原图网站条款。两处表述有差异，因此照片与包含照片的对比图保存在本地数据目录。[官方数据页](https://www.robots.ox.ac.uk/~vgg/data/pets/)
+
+### 其他练习数据集
 
 | 其他数据集 | 适合练习什么 |
 | --- | --- |
 | [PASCAL VOC 2012 Segmentation](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) | 从第三章的 VOC 目标框过渡到同系列数据的像素标注。适合继续学多类别语义分割、忽略标签和按类别计算 IoU。用 `torchvision.datasets.VOCSegmentation` 读取。[torchvision 读取文档](https://docs.pytorch.org/vision/stable/generated/torchvision.datasets.VOCSegmentation.html) |
 | [DUTS](http://saliencydetection.net/duts/) | CVPR 2017 发布的显著目标数据集，提供 10,553 张训练图和 5,019 张测试图以及人工像素标注。适合观察真实背景下的二值预测，前景的含义是显著目标。 |
-
-目前已实测的 Notebook 使用前文的本地合成数据。真实数据练习需要重新训练，并用相应数据集的划分与标签规则单独记录结果。
