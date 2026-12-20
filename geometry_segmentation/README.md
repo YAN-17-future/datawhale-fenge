@@ -1,5 +1,7 @@
 # 几何图形语义分割小实验
 
+[回到仓库首页和文件索引](../README.md) · [运行实验](#运行实验) · [六张图的来源](#六张图分别在哪一步生成) · [导出完整结果](#保存完整运行结果) · [真实照片练习](#运行-oxford-iiit-pet-实验)
+
 下面这张图里有一个圆和一个矩形。假如用一个方框把圆框起来，四个角上总会带进一些背景。要把圆沿着轮廓抠出来，就得知道每个像素属于圆还是背景。给图中的每个像素分配类别，这个任务叫作**语义分割**。
 
 ![从左到右依次是原图、二值掩码、叠加了掩码的原图和圆弧边缘的 6×6 标签。](assets/mask_alignment.png)
@@ -32,14 +34,38 @@ python -m notebook geometry_segmentation/geometry_segmentation.ipynb
 
 做练习时，用 **Shift + Enter** 重跑当前格。修改第 4 节的训练参数后，从训练格开始向下运行。每次运行训练格都会重新初始化模型，方便比较两次实验。
 
-<details>
-<summary>从命令行执行，或排查启动问题</summary>
+## 六张图分别在哪一步生成
 
-想在终端直接运行全部单元格并保留一份结果，可以在仓库根目录执行
+训练从 Notebook **第 4 节**开始。前三张图用来解释输入、网络和指标，后三张图用到了实际训练记录或模型预测。下表的文件名链接到教程示例。要看自己的结果，在本机打开 `geometry_segmentation/outputs/` 中的同名文件。
+
+| Notebook 位置 | 图片文件 | 生成这张图需要什么 |
+| --- | --- | --- |
+| 第 1 节 · 训练前 | [mask_alignment.png](assets/mask_alignment.png) | 生成器画出的第 12 号训练样本、真实掩码和局部放大的 36 个标签 |
+| 第 2 节 · 训练前 | [architecture.png](assets/architecture.png) | 实验网络的结构示意图。右上角用真实掩码示意输出尺寸 |
+| 第 3 节 · 训练前 | [iou_dice.png](assets/iou_dice.png) | 两个手工设定的 2×2 掩码。改一格练习的分数显示在下方代码格 |
+| 第 4 节 · 训练后 | [training_curves.png](assets/training_curves.png) | 每轮训练的平均损失，以及该轮结束后在验证集上算出的 IoU 和 Dice |
+| 第 6 节 · 测试后 | [prediction_comparison.png](assets/prediction_comparison.png) | 第 5 节的测试预测，以及必要时用同一个模型推理的低对比度挑战图 |
+| 第 7 节 · 训练后 | [contrast_study.png](assets/contrast_study.png) | 固定模型和掩码，对四种对比度分别推理。改参数后只重跑这一格即可 |
+
+**第 5 节在哪里看分数？** 找到 `Held-out test (64 images)` 这一行。它是整个测试集的平均分，第 6 节图右侧的数字则是每张图各自的分数。
+
+**为什么还没点运行就有图？** Notebook 会连同输出一起保存。要亲眼看一遍从无到有的过程，可以先另存一份副本到同一目录，在副本中选择 **Edit → Clear Outputs of All Cells** 清空已保存的输出，再选 **Run → Run All Cells**。完成后查看 `outputs/` 中 PNG 的修改时间。固定种子下重复运行，图片可能看起来完全相同。
+
+## 保存完整运行结果
+
+在 Jupyter 中按 **Ctrl + S** 会把代码和当前输出保存到正在编辑的 `.ipynb` 文件中。若只想分享这次看到的页面，先保存，再选 **File → Save and Export Notebook As → HTML**。浏览器会把导出的网页放到下载目录。
+
+也可以从仓库根目录执行下面两条命令。第一条从头运行实验并将结果副本写到 `geometry_segmentation/outputs/`。第二条把这个副本导出为同目录的 `geometry_segmentation.html`，用浏览器双击打开就能查看代码、文字和六张图。
 
 ```powershell
 python -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=180 --output-dir geometry_segmentation/outputs geometry_segmentation/geometry_segmentation.ipynb
+python -m nbconvert --to html --embed-images geometry_segmentation/outputs/geometry_segmentation.ipynb
 ```
+
+**HTML 是导出时的快照。** 之后你在 Jupyter 中修改参数或重跑某一格，网页不会跟着更新。想保留修改后的练习结果，直接从当前 Notebook 再导出一次。上面的第一条命令会重新训练并覆盖同名结果副本。
+
+<details>
+<summary>运行时找不到依赖或内存不足怎么办？</summary>
 
 如果终端里测试通过，浏览器却报 `ModuleNotFoundError`，在新代码格中运行 `import sys; print(sys.executable)`，与终端里 `python -c "import sys; print(sys.executable)"` 的结果对照。两个路径不同时，在 **Kernel → Change Kernel** 中选择刚才安装依赖的 Python 环境，再从头运行。
 
@@ -124,11 +150,13 @@ merged = torch.cat((up_half, half), dim=1)
 
 ## 看看模型分错了哪些像素
 
+这张对比图在第 6 节执行 `show_figure(figures.comparison(...))` 时保存。原图和真实掩码来自[数据生成器](shapes.py)，预测掩码来自训练好的[分割网络](model.py)。把预测与真值逐像素对照，就能画出误差位置，并用[指标函数](metrics.py)算出右侧的分数。
+
 ![两行结果依次展示原图、真值、预测和误差。上行只漏分一个像素，下行漏掉整个前景。](assets/prediction_comparison.png)
 
-先看上排误差图里的白圈。测试样本 #27 的圆弧边缘有一个橙色点，表示一个真实前景像素被判成了背景。它的 IoU 达到 0.9981，仍有一处错误。蓝色用来标记相反的情况，即背景被误判为前景。
+先看上排误差图里的白圈。测试样本 #27 的圆弧边缘有一个橙色点，表示一个真实前景像素被判成了背景，记作漏分（FN）。它的 IoU 达到 0.9981，仍有一处错误。蓝色表示相反的情况，即背景被误判为前景，记作误分（FP）。
 
-下排用种子 `2028` 额外生成了一张低对比度挑战图。模型把全部 666 个前景像素判为背景，两项分数均为 0。它单独用于观察失败原因，未计入上面的测试均值。
+上排选的是测试集中 IoU 最高的一张。下排优先展示 IoU 最低的测试图。如果最低分仍达到 0.75，就用种子 `2028` 额外生成一张低对比度挑战图。图中这次走的是后一种情况。模型把全部 666 个前景像素判为背景，两项分数均为 0。挑战图单独用于观察失败原因，未计入测试均值。
 
 ## 只改变前景与背景的颜色差
 
@@ -154,7 +182,7 @@ merged = torch.cat((up_half, half), dim=1)
 
 从牛津官方下载[图像包](https://thor.robots.ox.ac.uk/~vgg/data/pets/images.tar.gz)和[标注包](https://thor.robots.ox.ac.uk/~vgg/data/pets/annotations.tar.gz)，合计约 800 MB。将两者解压到同一个目录，使目录下有 `images/`、`annotations/trimaps/`、`annotations/trainval.txt` 和 `annotations/test.txt`。压缩包的 MD5 可与 [torchvision 数据集定义](https://github.com/pytorch/vision/blob/v0.16.2/torchvision/datasets/oxford_iiit_pet.py)核对。
 
-在仓库根目录打开 PowerShell，设置数据路径并运行下面的命令。脚本会在数据目录的 `results/` 下生成 `pet_results.json` 和 `pet_predictions.png`。
+在仓库根目录打开 PowerShell，把 `$petDir` 改成实际解压目录，再运行下面的命令。统计记录在 `$petDir/results/pet_results.json`，照片预测图在 `$petDir/results/pet_predictions.png`。如果指定了 `--output`，两个文件都会写到指定的目录。
 
 ```powershell
 $petDir = "$env:LOCALAPPDATA/datawhale-fenge/oxford-pet"
