@@ -1,10 +1,14 @@
 # 几何图形语义分割小实验
 
-给一张有圆和矩形的图片，怎样找出图形覆盖的每个像素？这个实验用 PyTorch 在 CPU 上训练一个三尺度分割网络，再用 IoU 和 Dice 检查它漏掉了哪里。图片和掩码由程序生成，安装依赖后就可以离线练习。
+给图里的圆画一个外接框，四个角上还留着背景。要是想沿着圆弧把它抠出来，模型就得逐个像素判断哪些地方属于圆。这就是本节要动手做的语义分割。
 
-**[阅读图文教程](geometry_segmentation/README.md) · [预览完整 Notebook](geometry_segmentation/geometry_segmentation.ipynb) · [安装与运行](geometry_segmentation/README.md#运行实验) · [六张图的生成位置](geometry_segmentation/README.md#六张图分别在哪一步生成)**
+**[图文教程](geometry_segmentation/README.md) · [完整 Notebook](geometry_segmentation/geometry_segmentation.ipynb) · [安装与运行](geometry_segmentation/README.md#运行实验) · [六张实验图](geometry_segmentation/README.md#六张图分别在哪一步生成) · [真实照片分割](#换成真实照片会怎样) · [图片出处](geometry_segmentation/assets/SOURCES.md)**
 
 ![圆弧边缘的 36 个像素，深蓝色为前景，浅灰色为背景。](geometry_segmentation/assets/mask_alignment.png)
+
+*图 1　把白框里的 36 个像素放大，就能看见圆弧在掩码里是什么样子。图由本实验 Notebook 第 1 节生成。*
+
+实验沿用《动手学 CV》第二章的训练流程。装好依赖后，程序在本地生成图像和标签，用 CPU 训练 4 轮。学过卷积、能运行分类示例，就可以开始。
 
 ## 第一次运行
 
@@ -36,5 +40,14 @@
 | 改插图配色、标注或排版 | [figures.py](geometry_segmentation/figures.py) |
 | 查安装依赖、检查数据生成和指标 | [requirements.txt](requirements.txt) · [tests/](tests/) |
 | 选做真实照片分割 | [Oxford-IIIT Pet 教程](geometry_segmentation/README.md#运行-oxford-iiit-pet-实验) · [数据读取](geometry_segmentation/pet_data.py) · [训练与评估](geometry_segmentation/pet_experiment.py) |
+| 查找外部插图和实验图的出处 | [图片来源、使用说明和原图链接](geometry_segmentation/assets/SOURCES.md) |
 
-几何图形的原图和掩码在内存中生成。只有选做宠物照片实验才需要下载数据。宠物实验默认把结果放在所选数据目录的 `results/` 下。
+## 换成真实照片会怎样
+
+先看第二行。狗站在水里，脚下有一片倒影。对照真实掩码和预测掩码，能看出模型把哪一部分也算成了狗吗？
+
+![Oxford-IIIT Pet 三组结果。第一行轮廓基本吻合，第二行误分了倒影，第三行的原始标注疑似前景背景颠倒。](geometry_segmentation/assets/pet_predictions.png)
+
+*图 2　同一网络在宠物照片上从头训练后的预测。左起为原图、真实掩码、预测掩码和误差图。橙色表示漏分，蓝色表示误分，灰色像素不计分。照片和标注来自 [Oxford-IIIT Pet](https://www.robots.ox.ac.uk/~vgg/data/pets/)，预测与排图由本项目生成。[样本与许可](geometry_segmentation/assets/SOURCES.md#宠物照片与预测图)*
+
+第二行蓝色区域大多落在倒影上。第三行还藏着另一类问题，建议把第二列的掩码与猫的轮廓对照一下。[两次训练的结果与分析](geometry_segmentation/README.md#对照预测和原始标注)里保留了这两组图。浏览示例无需下载数据，自己训练时再按[宠物实验说明](geometry_segmentation/README.md#运行-oxford-iiit-pet-实验)准备照片和标注。
