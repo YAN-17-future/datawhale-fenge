@@ -105,4 +105,12 @@ if __name__ == "__main__":
     parser.add_argument("--data", required=True, help="directory containing images/ and annotations/")
     parser.add_argument("--output", help="results directory; defaults to results/ under the dataset directory")
     args = parser.parse_args()
-    run(args.data, args.output or Path(args.data) / "results")
+    root = Path(args.data).expanduser()
+    required = ["images", "annotations/trimaps", "annotations/trainval.txt", "annotations/test.txt"]
+    missing = [name for name in required if not (root / name).exists()]
+    if missing:
+        parser.error(
+            f"在 {root.resolve()} 下找不到 {', '.join(missing)}。"
+            "请解压图像包和标注包，将 --data 指向同时包含 images 和 annotations 的目录。"
+        )
+    run(root, args.output or root / "results")

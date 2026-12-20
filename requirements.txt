@@ -1,0 +1,8 @@
+# For a CPU-only installation, install torch from its CPU index first (see README).
+torch
+numpy
+matplotlib>=3.7
+pillow>=9.1
+notebook>=7
+nbconvert>=7
+ipykernel>=6

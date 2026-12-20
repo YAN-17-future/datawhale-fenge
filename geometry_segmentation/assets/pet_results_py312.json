@@ -1,0 +1,40 @@
+{
+  "training_samples": 512,
+  "test_samples": 128,
+  "train_seed": 2031,
+  "test_seed": 2032,
+  "epochs": 8,
+  "image_size": 96,
+  "training_seconds": 50.69,
+  "training_bce": [
+    0.5964,
+    0.4789,
+    0.4141,
+    0.3727,
+    0.3616,
+    0.3626,
+    0.3624,
+    0.3262
+  ],
+  "mean_iou": 0.4116,
+  "mean_dice": 0.5369,
+  "best_image": "Siamese_224",
+  "worst_image": "Ragdoll_210",
+  "examples": [
+    {
+      "name": "Siamese_224",
+      "iou": 0.8965,
+      "dice": 0.9454
+    },
+    {
+      "name": "Bengal_198",
+      "iou": 0.0656,
+      "dice": 0.1231
+    },
+    {
+      "name": "Ragdoll_210",
+      "iou": 0.0,
+      "dice": 0.0
+    }
+  ]
+}

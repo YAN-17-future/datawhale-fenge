@@ -12,16 +12,40 @@
 
 如果你能运行第二章的分类示例，就可以从 [Notebook](geometry_segmentation.ipynb) 的第一格开始。这里沿用数据加载、反向传播、更新权重的流程。你会看到每个像素怎样产生损失，亲手改正一个误分的像素，再用同一张图找出模型失效的条件。[第二章 2.3 模型训练与验证](https://datawhalechina.github.io/dive-into-cv-pytorch/#/chapter02_image_classification_introduction/2.3_model_training_and_verification/README.md)
 
-建议使用 Python 3.10 或以上版本。在仓库根目录安装依赖后，几何图形实验只需 CPU，所有图片和掩码均在本机生成。
+**先找对文件夹。** 下载并解压整个仓库，在能同时看到 `geometry_segmentation`、`tests` 和 `requirements.txt` 的目录打开终端。若当前目录里直接摆着 `shapes.py` 和 `model.py`，先运行 `cd ..` 回到上一级。单独下载 Notebook 会缺少配套代码。
+
+**准备环境。** 推荐 Python 3.12。若沿用第二章的环境，先运行 `python -c "import torch; print(torch.__version__)"`，能看到版本号就跳过安装 PyTorch 的命令。新环境可以用下面的命令安装 CPU 版，再安装其余依赖。
 
 ```powershell
 python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-python -m pip install numpy "matplotlib>=3.7" "pillow>=9.1" notebook nbconvert
+python -m pip install -r requirements.txt
+```
+
+**打开实验。** 先运行测试，看到 `Ran 10 tests` 和 `OK` 后启动 Jupyter。
+
+```powershell
 python -m unittest discover -s tests -v
 python -m notebook geometry_segmentation/geometry_segmentation.ipynb
 ```
 
-想一次执行所有单元格并保存结果，可以用 `python -m nbconvert --to notebook --execute --inplace geometry_segmentation/geometry_segmentation.ipynb` 替代最后一行。重新运行会更新本节的六张插图。
+在浏览器中选 **Run → Run All Cells**（运行 → 运行所有单元格）。第一次请从头执行，GitHub 预览里的输出是上一次保存的结果。等第 5 节显示 64 张测试图的分数、第 7 节出现对比度实验图，就可以回到第 3 节改一个像素。六张新图保存在 `geometry_segmentation/outputs/`，随书插图保存在 `assets/`。
+
+做练习时，用 **Shift + Enter** 重跑当前格。修改第 4 节的训练参数后，从训练格开始向下运行。每次运行训练格都会重新初始化模型，方便比较两次实验。
+
+<details>
+<summary>从命令行执行，或排查启动问题</summary>
+
+想在终端直接运行全部单元格并保留一份结果，可以在仓库根目录执行
+
+```powershell
+python -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=180 --output-dir geometry_segmentation/outputs geometry_segmentation/geometry_segmentation.ipynb
+```
+
+如果终端里测试通过，浏览器却报 `ModuleNotFoundError`，在新代码格中运行 `import sys; print(sys.executable)`，与终端里 `python -c "import sys; print(sys.executable)"` 的结果对照。两个路径不同时，在 **Kernel → Change Kernel** 中选择刚才安装依赖的 Python 环境，再从头运行。
+
+如果出现 `DefaultCPUAllocator: not enough memory`，先关闭重复运行的内核。也可以把第 4 节的 `batch_size = 16` 改为 `8`，重新执行训练和后续单元格。批量变小时，每轮更新权重的次数会增加，指标也可能变化。
+
+</details>
 
 ## 怎样把每个预测放回原来的位置？
 
@@ -94,7 +118,9 @@ merged = torch.cat((up_half, half), dim=1)
 
 先看右图的蓝色实线。第 2 轮的验证 IoU 约为 0.798，第 3 轮升到 0.939，首次越过 0.9。再看左图，同期训练损失从 0.401 降到 0.331。这说明模型在这组未参与权重更新的图上也有改善。两个面板的纵轴含义不同，分别看各自的变化趋势。
 
-这次在 Intel Core i9-14900HX 上用 2 个 CPU 线程训练 4 轮，每批 16 张，训练用时 8.25 秒，计时不含验证。第 4 轮验证集均值为 IoU `0.985877`、Dice `0.992865`。换成独立测试集后，均值为 **IoU `0.985939`、Dice `0.992896`**。
+随书插图使用 PyTorch 2.13.0 CPU 版，在 Intel Core i9-14900HX 上用 2 个线程训练 4 轮，每批 16 张，训练用时 8.25 秒，计时不含验证。第 4 轮验证集的平均 IoU 为 `0.985877`、Dice 为 `0.992865`。换成独立测试集后，平均 **IoU 为 `0.985939`，Dice 为 `0.992896`**。
+
+换用 PyTorch 2.16.0 CPU 版复跑时，测试 IoU 为 `0.985684`，Dice 为 `0.992767`。固定种子可以复现数据，模型结果仍会随 PyTorch 版本和运行环境略有变化。可以先核对 Notebook 第 3 节的手算结果，再看训练损失有没有下降、预测轮廓有没有贴近图形。
 
 ## 看看模型分错了哪些像素
 
@@ -147,9 +173,16 @@ python -m geometry_segmentation.pet_experiment --data "$petDir"
 
 ### 对照预测和原始标注
 
-本机使用 2 个 CPU 线程，两次训练循环分别用时 **30.49 秒和 57.57 秒**，计时从图片读入内存后开始。两次的平均训练 BCE 都从 `0.5962` 降到 `0.3296`，128 张测试子集的平均 IoU 为 **0.5707**，Dice 为 **0.7002**。这些数字只覆盖本次抽取的子集。[复跑记录](assets/pet_results.json)
+同一台电脑、同一组样本和训练参数，换环境后会得到多接近的结果？下面两次都用 2 个 CPU 线程，计时从图片读入内存后开始。
 
-生成的图按列展示照片、标注、预测和误差。橙色表示漏分，蓝色表示误分，灰色为忽略区域。按 IoU 从低到高排序后，依次展示最高分、第 13 名和最低分。读图时先把标注与原图对照，再看预测。
+| 运行环境 | 训练用时 | 最后一轮训练 BCE | 测试子集 IoU | 测试子集 Dice |
+| --- | ---: | ---: | ---: | ---: |
+| Python 3.13 · PyTorch 2.13.0 CPU | 57.57 秒 | 0.3296 | 0.5707 | 0.7002 |
+| Python 3.12 · PyTorch 2.16.0 CPU | 50.69 秒 | 0.3262 | 0.4116 | 0.5369 |
+
+两次训练损失相近，测试得分却相差不少。固定抽样和初始化种子也无法保证跨环境得到相同的模型。这里的两次短实验没有单独控制 Python、PyTorch 等版本因素，无法把差异归因于某一个版本。复现时可以先核对数据划分和忽略区域，再检查自己生成的误差图。[第一组记录](assets/pet_results.json) · [第二组记录](assets/pet_results_py312.json)
+
+生成的图按列展示照片、标注、预测和误差。橙色表示漏分，蓝色表示误分，灰色为忽略区域。按 IoU 从低到高排序后，依次展示最高分、第 13 名和最低分。下表列出第一组环境的样本。第二组的最低分样本换成了 `Ragdoll_210`，模型漏掉了标注中的全部 2591 个前景像素。读图时先把标注与原图对照，再看预测。
 
 | 样本 | IoU | Dice | 从图中能看到什么 |
 | --- | --- | --- | --- |
