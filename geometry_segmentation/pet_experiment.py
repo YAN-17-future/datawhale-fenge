@@ -10,11 +10,11 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
+from geometry_segmentation.figures import comparison
 from geometry_segmentation.metrics import mask_dice, mask_iou
 from geometry_segmentation.model import TinySegmenter
 from geometry_segmentation.pet_data import PetDataset
@@ -94,37 +94,10 @@ def run(root, output_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "pet_results.json").write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
 
-    plot_examples(selected, output_dir / "pet_predictions.png")
-    print(json.dumps(scores, indent=2), flush=True)
-
-
-def plot_examples(selected, destination):
-    missed = (1, 0.55, 0.15)
-    extra = (0.2, 0.6, 1)
-    gray = (0.5, 0.5, 0.5)
-    fig, axes = plt.subplots(len(selected), 4, figsize=(10, 8.4), layout="constrained")
-    for axes_row, row in zip(axes, selected):
-        iou, dice, image, target, valid, pred, name = row
-        truth = target[0].numpy().copy()
-        display_pred = pred[0].float().numpy().copy()
-        ignored = ~valid[0].numpy()
-        truth[ignored] = 0.5
-        display_pred[ignored] = 0.5
-        errors = image.permute(1, 2, 0).numpy().copy() * 0.5
-        errors[(target[0].bool() & ~pred[0] & valid[0]).numpy()] = missed
-        errors[(~target[0].bool() & pred[0] & valid[0]).numpy()] = extra
-        errors[ignored] = gray
-        for ax, panel, title in zip(axes_row, (image.permute(1, 2, 0), truth, display_pred, errors),
-                                    (name, "Ground truth", "Prediction", f"IoU {iou:.3f} | Dice {dice:.3f}")):
-            ax.imshow(panel, cmap="gray", vmin=0, vmax=1, interpolation="nearest")
-            ax.set_title(title, fontsize=9)
-            ax.axis("off")
-    fig.legend(handles=[Patch(color=missed, label="Missed foreground"),
-                        Patch(color=extra, label="False foreground"),
-                        Patch(color=gray, label="Ignored pixels")],
-               loc="outside lower center", ncol=3, frameon=False)
-    fig.savefig(destination, dpi=150)
+    fig = comparison(selected, pets=True)
+    fig.savefig(output_dir / "pet_predictions.png", dpi=180)
     plt.close(fig)
+    print(json.dumps(scores, indent=2), flush=True)
 
 
 if __name__ == "__main__":
