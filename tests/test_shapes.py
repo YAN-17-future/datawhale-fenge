@@ -15,6 +15,17 @@ class TestShapesDataset(unittest.TestCase):
         self.assertEqual(mask.dtype, np.float32)
         self.assertEqual(set(np.unique(mask)), {0, 1})
 
+    def test_rectangle_uses_rows_for_height_and_columns_for_width(self):
+        # Reconstruct the expected mask with slices, independently of the grid.
+        rng = np.random.default_rng(0)
+        height, width = rng.integers(8, 16, size=2)
+        top = rng.integers(0, 33 - height)
+        left = rng.integers(0, 33 - width)
+        expected = np.zeros((32, 32), dtype=np.float32)
+        expected[top:top + height, left:left + width] = 1
+        _, mask = generate_sample(np.random.default_rng(0), size=32, scene="rectangle")
+        np.testing.assert_array_equal(mask[0], expected)
+
     def test_train_and_test_seeds_change_geometry_and_pixels(self):
         train = ShapesDataset(count=8, seed=2026)
         test = ShapesDataset(count=8, seed=2027)

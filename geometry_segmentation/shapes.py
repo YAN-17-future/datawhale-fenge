@@ -26,7 +26,10 @@ def generate_sample(rng, size=64, *, contrast=0.65, scene="pair"):
     if size < 16:
         raise ValueError("size must be at least 16")
 
-    rows, columns = np.ogrid[:size, :size]
+    # A column of row indices and a row of column indices broadcast to [H, W].
+    coordinates = np.arange(size)
+    rows = coordinates[:, None]
+    columns = coordinates[None, :]
     # Sample geometry before colors to preserve the original seeded pairs.
     if scene == "pair":
         shapes = [_circle(rng, size, rows, columns), _rectangle(rng, size, rows, columns)]
