@@ -20,7 +20,9 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
-      - name: Run the offline notebook in a fresh kernel
+      - name: Run the notebook and check BCE and Soft Dice training progress
+        env:
+          SEGMENTATION_CHECK_PROGRESS: '1'
         run: >-
           python -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=180
           --output-dir geometry_segmentation/outputs geometry_segmentation/geometry_segmentation.ipynb

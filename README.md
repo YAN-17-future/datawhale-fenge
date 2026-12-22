@@ -28,7 +28,7 @@
 | 自己生成的实验图 | `geometry_segmentation/outputs/` | 每次执行对应绘图格时写入，本地生成 |
 | 训练损失和验证曲线 | Notebook 第 4 节，`outputs/training_curves.png` | 完成训练并执行画曲线的单元格后 |
 | 测试集平均 IoU、Dice | Notebook 第 5 节的 `Held-out test` 输出 | 用训练好的模型评估后 |
-| 两种损失在六组图上的表现 | 第 9 节平均分表格和 `outputs/loss_study.png`（[随书示例](geometry_segmentation/assets/loss_study.png)） | 运行第 9 节最后一格后，图中分数对应每组第一张图 |
+| 两种损失在六组图上的表现 | 第 9 节平均分表格和 `outputs/loss_study.png`（[随书示例](geometry_segmentation/assets/loss_study.png)） | 运行第 9 节最后一格后，图中分数对应每组第一张图，图下文字比较整组小圆的平均 IoU |
 | 包含代码和输出的完整副本 | `geometry_segmentation/outputs/geometry_segmentation.ipynb` 或同名 `.html` | [执行对应导出命令](geometry_segmentation/README.md#保存完整运行结果)后 |
 
 ## 代码和资料在哪里
@@ -42,6 +42,7 @@
 | 看 IoU、Dice 的计算和手算例 | [metrics.py](geometry_segmentation/metrics.py) · [test_metrics.py](tests/test_metrics.py) |
 | 比较 BCE 和 Soft Dice，检查模型梯度 | [Soft Dice 实现](geometry_segmentation/losses.py) · [模型与损失测试](tests/test_model.py) |
 | 改插图配色、标注或排版 | [figures.py](geometry_segmentation/figures.py) |
+| 检查权重有没有更新，读懂训练异常 | [训练检查](geometry_segmentation/training_checks.py) · [测试用例](tests/test_training_checks.py) · [排查方法](geometry_segmentation/README.md#怎样判断权重真的更新了) |
 | 检查运行环境、数据、指标和 Notebook | [依赖](requirements.txt) · [单元测试](tests/) · [推送和拉取请求的自动检查](.github/workflows/test.yml) |
 | 选做真实照片分割 | [Oxford-IIIT Pet 教程](geometry_segmentation/README.md#运行-oxford-iiit-pet-实验) · [数据读取](geometry_segmentation/pet_data.py) · [训练与评估](geometry_segmentation/pet_experiment.py) |
 | 查找外部插图和实验图的出处 | [图片来源、使用说明和原图链接](geometry_segmentation/assets/SOURCES.md) |

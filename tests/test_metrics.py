@@ -1,3 +1,4 @@
+from itertools import product
 import unittest
 
 import torch
@@ -6,6 +7,36 @@ from geometry_segmentation.metrics import mask_dice, mask_iou
 
 
 class TestMaskMetrics(unittest.TestCase):
+    def test_all_two_by_two_binary_pairs(self):
+        masks = list(product((0, 1), repeat=4))
+        for pred, target in product(masks, repeat=2):
+            a = {i for i, value in enumerate(pred) if value}
+            b = {i for i, value in enumerate(target) if value}
+            intersection = len(a & b)
+            x = torch.tensor(pred).reshape(2, 2).bool()
+            y = torch.tensor(target).reshape(2, 2).float()
+            self.assertAlmostEqual(mask_iou(x, y), intersection / len(a | b) if a or b else 1)
+            expected = 2 * intersection / (len(a) + len(b)) if a or b else 1
+            self.assertAlmostEqual(mask_dice(x, y), expected)
+
+    def test_probabilities_need_thresholding(self):
+        probabilities = torch.tensor([[0.9, 0.1], [0.1, 0.1]])
+        target = torch.tensor([[1, 0], [0, 0]])
+        for score in (mask_iou, mask_dice):
+            with self.assertRaisesRegex(ValueError, "probabilities >= 0.5"):
+                score(probabilities, target)
+            self.assertEqual(score(probabilities >= 0.5, target), 1.0)
+
+    def test_rejects_invalid_labels_on_either_side(self):
+        valid = torch.tensor([[0, 1]])
+        for value in (-1, 2, 255, float("nan"), float("inf")):
+            invalid = torch.tensor([[value, 1]])
+            for score in (mask_iou, mask_dice):
+                with self.assertRaisesRegex(ValueError, "pred"):
+                    score(invalid, valid)
+                with self.assertRaisesRegex(ValueError, "target"):
+                    score(valid, invalid)
+
     def test_partial_overlap_by_hand(self):
         target = torch.tensor([[1, 1], [0, 0]])
         pred = torch.tensor([[1, 0], [1, 0]])
