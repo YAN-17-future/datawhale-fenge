@@ -28,7 +28,7 @@
 
 ## 选做练习
 
-[两种损失的预测对照](loss_study.png)由 Notebook 第 9 节调用 [loss_study](../figures.py) 生成。每列取该组第 0 张图，前两列共用种子 2033 的同一张图和掩码，第二列执行 `1 - image`。其余四列分别用种子 2034 至 2037 生成。两行预测来自本项目用 BCE 和 Soft Dice 分别训练的模型，运行环境为 Python 3.12、PyTorch 2.16.0 CPU。[逐组平均分](../README.md#换成-soft-dice-会怎样)
+[两种损失的预测对照](loss_study.png)由 Notebook 第 9 节的 [loss_study](../figures.py) 绘制。每列取该组第 0 张图。第一列用种子 2033 生成，第二列把这张图反色（`1 - image`），掩码不变。后四列依次用种子 2034 至 2037。两行预测分别来自用 BCE 和 Soft Dice 训练的模型。运行环境为 Python 3.12、PyTorch 2.16.0 CPU。[逐组平均分](../README.md#换成-soft-dice-会怎样)
 
 ## 宠物照片与预测图
 
