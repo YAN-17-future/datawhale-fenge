@@ -251,6 +251,25 @@ def contrast_study(samples):
     return fig
 
 
+def loss_study(samples):
+    """Compare both models on the first image of each of six matched groups."""
+    fig, ax = page(label("换一种损失，哪些像素的预测变了？",
+                         "Which predictions change with the loss?"), 685)
+    text(ax, 1165, 39, label("青线标出真实边界", "Teal line = true boundary"),
+         13, TEAL, align="right")
+    for y, name in [(185, label("原图", "Input")), (365, "BCE"), (565, "Soft Dice")]:
+        text(ax, 26, y, name, 13, bold=True, align="left")
+    for index, (name, image, target, bce, dice) in enumerate(samples):
+        x = 130 + 177 * index
+        text(ax, x + 76, 83, name, 13, bold=True)
+        picture(ax, image.permute(1, 2, 0).numpy(), x, 107, 152)
+        for y, (pred, iou, _) in [(282, bce), (482, dice)]:
+            panel = picture(ax, pred[0].numpy().astype(int), x, y, 152, mask=True)
+            panel.contour(target[0].numpy(), levels=[0.5], colors=["#12B4A3"], linewidths=1.5)
+            text(ax, x + 76, y + 174, f"IoU  {iou:.4f}", 12, BLUE, bold=True)
+    return fig
+
+
 def comparison(rows, *, pets=False):
     """Compare binary masks and pixel errors. Rows use the Pet experiment tuple format."""
     height = 173 + 224 * len(rows)

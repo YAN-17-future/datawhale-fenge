@@ -2,13 +2,13 @@
 
 给图里的圆画一个外接框，四个角上还留着背景。要是想沿着圆弧把它抠出来，模型就得逐个像素判断哪些地方属于圆。这就是本节要动手做的语义分割。
 
-**[图文教程](geometry_segmentation/README.md) · [完整 Notebook](geometry_segmentation/geometry_segmentation.ipynb) · [安装与运行](geometry_segmentation/README.md#运行实验) · [六张实验图](geometry_segmentation/README.md#六张图分别在哪一步生成) · [真实照片分割](#换成真实照片会怎样) · [图片出处](geometry_segmentation/assets/SOURCES.md)**
+**[图文教程](geometry_segmentation/README.md) · [完整 Notebook](geometry_segmentation/geometry_segmentation.ipynb) · [安装与运行](geometry_segmentation/README.md#运行实验) · [六张基础实验图](geometry_segmentation/README.md#六张图分别在哪一步生成) · [BCE 与 Soft Dice](geometry_segmentation/README.md#换成-soft-dice-会怎样) · [真实照片分割](#换成真实照片会怎样) · [图片出处](geometry_segmentation/assets/SOURCES.md)**
 
 ![圆弧边缘的 36 个像素，深蓝色为前景，浅灰色为背景。](geometry_segmentation/assets/mask_alignment.png)
 
 *图 1　把白框里的 36 个像素放大，就能看见圆弧在掩码里是什么样子。图由本实验 Notebook 第 1 节生成。*
 
-实验沿用《动手学 CV》第二章的训练流程。装好依赖后，程序在本地生成图像和标签，用 CPU 训练 4 轮。学过卷积、能运行分类示例，就可以开始。
+实验沿用《动手学 CV》第二章的训练流程。装好依赖后，程序在本地生成图像和标签，用 CPU 训练 4 轮。基础实验到第 8 节结束。运行全部单元格还会在第 9 节用另一种损失从头训练 4 轮。学过卷积、能运行分类示例，就可以开始。
 
 ## 第一次运行
 
@@ -16,6 +16,7 @@
 2. 在同时包含 `geometry_segmentation/`、`tests/` 和 `requirements.txt` 的文件夹打开终端。按[安装说明](geometry_segmentation/README.md#运行实验)准备环境。
 3. 在终端运行 `python -m notebook geometry_segmentation/geometry_segmentation.ipynb`。在浏览器顶部选择 **Run → Run All Cells**，中文界面选择 **运行 → 运行所有单元格**。
 4. 第 5 节给出 64 张测试图的平均分，第 6 节展示一张成功预测和一张失败预测，第 7 节可以自己改对比度。改好当前格后按 **Shift + Enter** 重新执行。
+5. 想看看网络是否依赖“图形比背景亮”这条线索，直接对照第 9 节的前两列。第 10 节留了一道题，试着把圆和矩形标成不同类别。
 
 ## 在哪里看结果
 
@@ -23,22 +24,25 @@
 
 | 想看什么 | 在哪里找 | 什么时候更新 |
 | --- | --- | --- |
-| 教程中的六张示例图 | [geometry_segmentation/assets/](geometry_segmentation/assets/) | 随仓库提供，做练习时保留原图供对照 |
-| 自己生成的六张 PNG | `geometry_segmentation/outputs/` | 每次执行对应绘图格时写入，本地生成 |
+| 基础实验的六张示例图 | [geometry_segmentation/assets/](geometry_segmentation/assets/) | 随仓库提供，做练习时保留原图供对照 |
+| 自己生成的实验图 | `geometry_segmentation/outputs/` | 每次执行对应绘图格时写入，本地生成 |
 | 训练损失和验证曲线 | Notebook 第 4 节，`outputs/training_curves.png` | 完成训练并执行画曲线的单元格后 |
 | 测试集平均 IoU、Dice | Notebook 第 5 节的 `Held-out test` 输出 | 用训练好的模型评估后 |
+| 两种损失在六组图上的表现 | 第 9 节平均分表格和 `outputs/loss_study.png`（[随书示例](geometry_segmentation/assets/loss_study.png)） | 运行第 9 节最后一格后，图中分数对应每组第一张图 |
 | 包含代码和输出的完整副本 | `geometry_segmentation/outputs/geometry_segmentation.ipynb` 或同名 `.html` | [执行对应导出命令](geometry_segmentation/README.md#保存完整运行结果)后 |
 
 ## 代码和资料在哪里
 
 | 想做什么 | 文件位置 |
 | --- | --- |
+| 了解实验为什么这样设计，按步骤核对学习目标 | [学习路线与原始实施计划](docs/plans/2026-12-18-geometry-segmentation.md) · [论文与代码参考](docs/plans/2026-12-18-geometry-segmentation.md#论文与代码参考) |
 | 改样本数量、随机种子、训练轮数或对比度 | [Notebook](geometry_segmentation/geometry_segmentation.ipynb) 第 1、4、7 节 |
 | 看圆和矩形怎样变成掩码 | [shapes.py](geometry_segmentation/shapes.py) |
 | 看三尺度网络和跳跃连接 | [model.py](geometry_segmentation/model.py) |
 | 看 IoU、Dice 的计算和手算例 | [metrics.py](geometry_segmentation/metrics.py) · [test_metrics.py](tests/test_metrics.py) |
+| 比较 BCE 和 Soft Dice，检查模型梯度 | [Soft Dice 实现](geometry_segmentation/losses.py) · [模型与损失测试](tests/test_model.py) |
 | 改插图配色、标注或排版 | [figures.py](geometry_segmentation/figures.py) |
-| 查安装依赖、检查数据生成和指标 | [requirements.txt](requirements.txt) · [tests/](tests/) |
+| 检查运行环境、数据、指标和 Notebook | [依赖](requirements.txt) · [单元测试](tests/) · [推送和拉取请求的自动检查](.github/workflows/test.yml) |
 | 选做真实照片分割 | [Oxford-IIIT Pet 教程](geometry_segmentation/README.md#运行-oxford-iiit-pet-实验) · [数据读取](geometry_segmentation/pet_data.py) · [训练与评估](geometry_segmentation/pet_experiment.py) |
 | 查找外部插图和实验图的出处 | [图片来源、使用说明和原图链接](geometry_segmentation/assets/SOURCES.md) |
 

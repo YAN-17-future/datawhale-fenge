@@ -26,6 +26,10 @@
 
 图 6 至图 8 的随书版本使用 PyTorch 2.13.0 CPU 版。Notebook 预览保留了 PyTorch 2.16.0 CPU 版的一次运行。两个环境的实测分数见[训练曲线说明](../README.md#读训练曲线)。
 
+## 选做练习
+
+[两种损失的预测对照](loss_study.png)由 Notebook 第 9 节调用 [loss_study](../figures.py) 生成。每列取该组第 0 张图，前两列共用种子 2033 的同一张图和掩码，第二列执行 `1 - image`。其余四列分别用种子 2034 至 2037 生成。两行预测来自本项目用 BCE 和 Soft Dice 分别训练的模型，运行环境为 Python 3.12、PyTorch 2.16.0 CPU。[逐组平均分](../README.md#换成-soft-dice-会怎样)
+
 ## 宠物照片与预测图
 
 **数据与标注**　Omkar M. Parkhi、Andrea Vedaldi、Andrew Zisserman、C. V. Jawahar，[The Oxford-IIIT Pet Dataset](https://www.robots.ox.ac.uk/~vgg/data/pets/)。相关论文为 [Cats and Dogs](https://doi.org/10.1109/CVPR.2012.6248092)，CVPR 2012。照片版权归原图权利人所有。样本 ID 与官方数据包中的文件名对应，例如 `images/german_shorthaired_5.jpg` 和 `annotations/trimaps/german_shorthaired_5.png`。

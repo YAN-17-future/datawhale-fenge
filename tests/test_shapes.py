@@ -1,11 +1,45 @@
 import unittest
 
+import numpy as np
 import torch
 
-from geometry_segmentation.shapes import ShapesDataset
+from geometry_segmentation.shapes import ShapesDataset, generate_sample
 
 
 class TestShapesDataset(unittest.TestCase):
+    def test_generate_one_sample(self):
+        image, mask = generate_sample(np.random.default_rng(0), size=32)
+        self.assertEqual(image.shape, (3, 32, 32))
+        self.assertEqual(mask.shape, (1, 32, 32))
+        self.assertEqual(image.dtype, np.float32)
+        self.assertEqual(mask.dtype, np.float32)
+        self.assertEqual(set(np.unique(mask)), {0, 1})
+
+    def test_train_and_test_seeds_change_geometry_and_pixels(self):
+        train = ShapesDataset(count=8, seed=2026)
+        test = ShapesDataset(count=8, seed=2027)
+        for (image, mask), (other_image, other_mask) in zip(train, test, strict=True):
+            self.assertFalse(torch.equal(image, other_image))
+            self.assertFalse(torch.equal(mask, other_mask))
+
+    def test_challenge_masks_match_drawn_pixels(self):
+        for scene in ("circle", "rectangle", "three_circles", "tiny_circle"):
+            with self.subTest(scene=scene):
+                bright = ShapesDataset(8, seed=2034, scene=scene)
+                plain = ShapesDataset(8, seed=2034, scene=scene, contrast=0)
+                for (image, mask), (background, other_mask) in zip(bright, plain, strict=True):
+                    self.assertTrue(torch.equal(mask, other_mask))
+                    changed = (image != background).any(dim=0, keepdim=True)
+                    self.assertTrue(torch.equal(changed, mask.bool()))
+                    self.assertGreater(mask.sum().item(), 0)
+                    if scene == "tiny_circle":
+                        self.assertEqual(mask.sum().item(), 49)
+                        self.assertLess(mask.mean().item(), 0.02)
+
+    def test_unknown_scene_is_rejected(self):
+        with self.assertRaises(ValueError):
+            ShapesDataset(1, seed=0, scene="triangle")
+
     def test_same_seed_reproduces_every_pair(self):
         samples = ShapesDataset(count=8, seed=2026, size=63)
         repeated = ShapesDataset(count=8, seed=2026, size=63)
