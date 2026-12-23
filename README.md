@@ -49,6 +49,7 @@
 | 改插图配色、标注或排版 | [figures.py](geometry_segmentation/figures.py) |
 | 排查权重没有更新的原因 | [训练检查](geometry_segmentation/training_checks.py) · [测试用例](tests/test_training_checks.py) · [排查方法](geometry_segmentation/README.md#怎样判断权重真的更新了) |
 | 检查运行环境、数据、指标和 Notebook | [依赖](requirements.txt) · [单元测试](tests/) · [推送和拉取请求的自动检查](.github/workflows/test.yml) |
+| 核对自己跑出的结果 | [CPU 复测记录（2026-12-23）](docs/reports/2026-12-23-cpu.md)，含合成数据、反色实验和宠物照片的分项结果 |
 | 查离线导出和网页检查 | [导出脚本](geometry_segmentation/export_html.py) · [导出测试](tests/test_export_html.py) |
 | 选做真实照片分割 | [Oxford-IIIT Pet 教程](geometry_segmentation/README.md#运行-oxford-iiit-pet-实验) · [数据读取](geometry_segmentation/pet_data.py) · [训练与评估](geometry_segmentation/pet_experiment.py) |
 | 查找外部插图和实验图的出处 | [图片来源、使用说明和原图链接](geometry_segmentation/assets/SOURCES.md) |
