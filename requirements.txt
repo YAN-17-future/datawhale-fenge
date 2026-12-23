@@ -6,3 +6,6 @@ pillow>=9.1
 notebook>=7
 nbconvert>=7
 ipykernel>=6
+# Standalone HTML export with native, offline math.
+beautifulsoup4>=4.11
+latex2mathml>=3.77,<4

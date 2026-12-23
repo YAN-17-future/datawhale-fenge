@@ -30,25 +30,80 @@
 
 **先找对文件夹。** 下载并解压整个仓库，在能同时看到 `geometry_segmentation`、`tests` 和 `requirements.txt` 的目录打开终端。若当前目录里直接摆着 `shapes.py` 和 `model.py`，先运行 `cd ..` 回到上一级。单独下载 Notebook 会缺少配套代码。
 
-**准备环境。** 推荐 Python 3.12。若沿用第二章的环境，先运行 `python -c "import torch; print(torch.__version__)"`，能看到版本号就跳过安装 PyTorch 的命令。新环境可以用下面的命令安装 CPU 版，再安装其余依赖。
+### 新建 Python 环境
+
+推荐用 64 位 Python 3.12。第一次安装依赖需要联网。装好后，几何图形实验和网页导出都能离线完成。只有后面的宠物练习需要另外下载数据。
+
+在 Windows 的 PowerShell 里，先确认 `python --version` 显示的是你打算用的版本。下面的命令会在仓库里新建一个 `.venv` 文件夹。每一步都用这个文件夹里的 Python，不需要激活环境，也不用改 PowerShell 的执行策略。
 
 ```powershell
-python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+```
+
+如果装了多个 Python 版本，可以用 `py -3.12 -m venv .venv` 指定版本。下次打开同一个仓库，直接用已有的 `.venv` 运行实验即可。
+
+<details>
+<summary>macOS 和 Linux 的安装命令</summary>
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch
 python -m pip install -r requirements.txt
+python -m pip check
 ```
 
-先运行第一条命令。它会核对图像和掩码、手算的指标、模型输出尺寸和宠物标签的转换，还会检查反向传播和参数更新。看到最后一行 `OK`，再运行第二条命令启动 Jupyter。
+后面示例里的 `.\.venv\Scripts\python.exe` 换成 `python`。另开终端时先在仓库根目录执行 `source .venv/bin/activate`。
+
+</details>
+
+<details>
+<summary>已经能运行第二章，想沿用原来的环境</summary>
+
+进入原来的环境，运行 `python -c "import torch; print(torch.__version__)"`。能打印版本号，就可以跳过安装 PyTorch 的步骤。仍要运行 `python -m pip install -r requirements.txt`，其中包括离线导出需要的依赖。后面命令中的 `.\.venv\Scripts\python.exe` 换成 `python`。
+
+</details>
+
+### pip 找不到 torch 怎么办
+
+如果看到 `No matching distribution found for torch`，往上翻几行。出现超时、代理或证书错误时，pip 可能根本没拿到版本列表。
+
+1. 在浏览器打开 [PyTorch CPU 安装源](https://download.pytorch.org/whl/cpu/torch/)。如果打不开，换到能访问该地址的网络，或按所在网络的要求配置代理和证书。网络恢复后，重试刚才失败的安装命令即可。
+2. 网页能打开时，用下面两条命令核对 Python 和 pip。确认是 64 位 Python，且 pip 路径指向当前仓库的 `.venv`。浏览器和终端的代理设置可能不同。
+3. 仍找不到匹配版本时，按 [PyTorch 官方安装页](https://pytorch.org/get-started/locally/)选择操作系统、Pip 和 CPU，核对支持的 Python 版本。如果失败的是 `requirements.txt` 中的其他包，检查 [PyPI](https://pypi.org/simple/) 能否访问。
 
 ```powershell
-python -m unittest discover -s tests -v
-python -m notebook geometry_segmentation/geometry_segmentation.ipynb
+.\.venv\Scripts\python.exe -c "import sys, struct; print(sys.executable, sys.version, struct.calcsize('P') * 8)"
+.\.venv\Scripts\python.exe -m pip --version
 ```
 
-GitHub 预览里已经有图了，那是上次保存的结果。要看自己跑出来的图，在 Jupyter 里选 **Run → Run All Cells**（运行 → 运行所有单元格）。第 5 节会打印 64 张测试图的平均分。等第 7 节的对比度实验图出来，就可以回到第 3 节，试着改一个像素。
+### 跑一次完整实验
 
-基础实验到第 8 节结束。如果选了全部运行，第 9 节还会用 Soft Dice 从头训练一个模型，画出第七张图。第 10 节留了一道多类别分割的思考题。自己画的图在 `geometry_segmentation/outputs/`，教材里的原图仍在 `assets/`。
+先运行第一条命令。看到测试结果最后一行是 `OK`，再运行第二条启动 Jupyter。保持这个终端开着。
 
-做练习时，用 **Shift + Enter** 重跑当前格。修改第 4 节的训练参数后，从训练格开始向下运行。每次运行训练格都会重新初始化模型，方便比较两次实验。
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m notebook geometry_segmentation/geometry_segmentation.ipynb
+```
+
+在浏览器里选 **Run → Run All Cells**（运行 → 运行所有单元格）。页面可能马上跳到第 10 节，前面的代码还在排队。往上滚到第 9 节，代码格旁边的 `[*]` 表示正在运行或等待执行。
+
+只想做基础实验时，从第一格开始逐格按 **Shift + Enter**，读完第 8 节就可以停下。这样会跳过第 9 节的第二次训练。
+
+| 想确认什么 | 去哪里看 |
+| --- | --- |
+| 新的一次运行开始了吗 | 第一格打印“实验启动于”和本机时间。刚打开文件就能看到的时间属于上次保存的输出 |
+| 训练到哪一轮了 | 第 4 节用 BCE 训练，第 9 节用 Soft Dice 训练，每轮结束都会打印一行 `Epoch` |
+| 只做基础实验，什么时候可以停 | 第 7 节对比度图下方出现本次的“基础实验完成”和时间。第 8 节是结果解读 |
+| 选了全部运行，什么时候可以保存 | 第 9 节最后一张图下方出现本次的“选做实验完成”和时间，内核恢复空闲。第 10 节是思考题 |
+
+等运行结束再按 **Ctrl + S**。如果内核已经空闲，却没看到新的完成时间，往上找第一个报错的代码格。修正后从那一格往下重跑。想从空白输出开始，可按[清空输出的步骤](#六张图分别在哪一步生成)操作。
+
+练习时，用 **Shift + Enter** 重跑当前格。改了第 4 节的训练参数，选中训练格后点 **Run → Run Selected Cell and All Below**。每次都会从相同的初始权重开始训练，后面的图和分数也会一起更新。
 
 ## 六张图分别在哪一步生成
 
@@ -71,21 +126,44 @@ GitHub 预览里已经有图了，那是上次保存的结果。要看自己跑�
 
 ## 保存完整运行结果
 
-在 Jupyter 中按 **Ctrl + S** 会把代码和当前输出保存到正在编辑的 `.ipynb` 文件中。若只想分享这次看到的页面，先保存，再选 **File → Save and Export Notebook As → HTML**。浏览器会把导出的网页放到下载目录。
+### 导出刚才改过的练习
 
-也可以在仓库根目录运行下面两条命令。第一条从头执行 Notebook，把带输出的副本存进 `geometry_segmentation/outputs/`。第二条在同一目录生成 `geometry_segmentation.html`。双击这个文件，浏览器就会显示代码、讲解、六张基础实验图和一张选做图。
+先在 Jupyter 中按 **Ctrl + S**。在仓库根目录另开一个终端，执行下面这条命令。它只读取已保存的 Notebook，不会重新训练，也不会改动原文件。
 
 ```powershell
-python -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=180 --output-dir geometry_segmentation/outputs geometry_segmentation/geometry_segmentation.ipynb
-python -m nbconvert --to html --embed-images geometry_segmentation/outputs/geometry_segmentation.ipynb
+.\.venv\Scripts\python.exe -m geometry_segmentation.export_html
 ```
 
-**HTML 是导出时的快照。** 之后你在 Jupyter 中修改参数或重跑某一格，网页不会跟着更新。想保留修改后的练习结果，直接从当前 Notebook 再导出一次。上面的第一条命令会重新训练并覆盖同名结果副本。
+双击 `geometry_segmentation/outputs/geometry_segmentation.html`，用新版 Edge、Chrome、Firefox 或 Safari 打开。正文、代码、7 张图和第 9 节的公式都在这一个文件里。公式在导出时转成 MathML，断网也能读。论文、章节等外部链接仍需要联网。
+
+只做了基础实验，或者改过第 4 节参数但还没重跑第 9 节，用下面这条命令。它只导出第 1 至 8 节和 6 张图，文件名是 `geometry_segmentation-basic.html`，不会覆盖完整版本。
+
+```powershell
+.\.venv\Scripts\python.exe -m geometry_segmentation.export_html --basic
+```
+
+导出器读取的是磁盘上的内容。只改了代码却没运行，旧输出也会被保留下来。导出前，核对第一格和最后一张图下方的时间。若另存了 Notebook，在命令末尾加上带引号的文件路径，例如 `"geometry_segmentation/我的练习.ipynb"`。网页写到这份文件旁的 `outputs/`，同名网页会更新。
+
+### 从头运行并另存一份
+
+如果想保留正在编辑的 Notebook，另跑一份新的结果，在仓库根目录依次执行下面两条命令。第一条会重新训练，第二条导出这次运行的副本。两条命令都会更新 `outputs/` 里的同名文件。想保留上次的网页，请先给它改名。
+
+```powershell
+.\.venv\Scripts\python.exe -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=180 --output-dir geometry_segmentation/outputs geometry_segmentation/geometry_segmentation.ipynb
+.\.venv\Scripts\python.exe -m geometry_segmentation.export_html geometry_segmentation/outputs/geometry_segmentation.ipynb
+```
+
+<details>
+<summary>用 Jupyter 菜单导出后，怎么会看到 &lt;h2&gt; 和 &lt;p&gt;？</summary>
+
+在 Notebook 7.7.0 和 nbconvert 7.18.0 的一次实测中，选择 **File → Save and Export Notebook As → HTML**，保留默认的 **Sanitize HTML output** 并点 **Ok** 后，下载的网页把部分标题和段落显示成了标签。普通 HTML 导出还可能需要联网加载公式。遇到这种情况，可以保留安全设置，改用上面的离线导出命令。
+
+</details>
 
 <details>
 <summary>运行时找不到依赖或内存不足怎么办？</summary>
 
-如果终端里测试通过，浏览器却报 `ModuleNotFoundError`，在新代码格中运行 `import sys; print(sys.executable)`，与终端里 `python -c "import sys; print(sys.executable)"` 的结果对照。两个路径不同时，在 **Kernel → Change Kernel** 中选择刚才安装依赖的 Python 环境，再从头运行。
+如果终端里测试通过，浏览器却报 `ModuleNotFoundError`，在新代码格中运行 `import sys; print(sys.executable)`，与终端里 `.\.venv\Scripts\python.exe -c "import sys; print(sys.executable)"` 的结果对照。两个路径不同时，在 **Kernel → Change Kernel** 中选择刚才安装依赖的 Python 环境，再从头运行。
 
 如果出现 `DefaultCPUAllocator: not enough memory`，先关闭重复运行的内核。也可以把第 4 节的 `batch_size = 16` 改为 `8`，重新执行训练和后续单元格。批量变小时，每轮更新权重的次数会增加，指标也可能变化。
 
@@ -310,7 +388,7 @@ Notebook 第 9 节只换损失函数。两个模型的初始权重相同，读�
 
 ```powershell
 $petDir = "$env:LOCALAPPDATA/datawhale-fenge/oxford-pet"
-python -m geometry_segmentation.pet_experiment --data "$petDir"
+.\.venv\Scripts\python.exe -m geometry_segmentation.pet_experiment --data "$petDir"
 ```
 
 [数据读取代码](pet_data.py)先检查每张原图和掩码的尺寸，再把两者缩放至 `96×96`。RGB 图像用双线性插值，掩码用最近邻插值保留类别编号。这里多了一类标签，直接把所有非零值当成前景会把整张图都选中。

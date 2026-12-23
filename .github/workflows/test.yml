@@ -26,3 +26,5 @@ jobs:
         run: >-
           python -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=180
           --output-dir geometry_segmentation/outputs geometry_segmentation/geometry_segmentation.ipynb
+      - name: Export the freshly executed notebook for offline reading
+        run: python -m geometry_segmentation.export_html geometry_segmentation/outputs/geometry_segmentation.ipynb

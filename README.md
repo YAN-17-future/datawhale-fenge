@@ -2,7 +2,7 @@
 
 给图里的圆画一个外接框，四个角上还留着背景。要是想沿着圆弧把它抠出来，模型就得逐个像素判断哪些地方属于圆。这就是本节要动手做的语义分割。
 
-**[图文教程](geometry_segmentation/README.md) · [完整 Notebook](geometry_segmentation/geometry_segmentation.ipynb) · [安装与运行](geometry_segmentation/README.md#运行实验) · [六张基础实验图](geometry_segmentation/README.md#六张图分别在哪一步生成) · [BCE 与 Soft Dice](geometry_segmentation/README.md#换成-soft-dice-会怎样) · [真实照片分割](#换成真实照片会怎样) · [图片出处](geometry_segmentation/assets/SOURCES.md)**
+**[图文教程](geometry_segmentation/README.md) · [完整 Notebook](geometry_segmentation/geometry_segmentation.ipynb) · [安装与运行](geometry_segmentation/README.md#运行实验) · [离线导出](geometry_segmentation/README.md#保存完整运行结果) · [六张基础实验图](geometry_segmentation/README.md#六张图分别在哪一步生成) · [BCE 与 Soft Dice](geometry_segmentation/README.md#换成-soft-dice-会怎样) · [真实照片分割](#换成真实照片会怎样) · [图片出处](geometry_segmentation/assets/SOURCES.md)**
 
 ![圆弧边缘的 36 个像素，深蓝色为前景，浅灰色为背景。](geometry_segmentation/assets/mask_alignment.png)
 
@@ -15,12 +15,14 @@
 ## 第一次运行
 
 1. 在 GitHub 选择 **Code → Download ZIP**，解压整个仓库。Notebook 会用到同目录的 Python 文件。
-2. 在同时包含 `geometry_segmentation/`、`tests/` 和 `requirements.txt` 的文件夹打开终端。按[安装说明](geometry_segmentation/README.md#运行实验)准备环境。
-3. 在终端运行 `python -m notebook geometry_segmentation/geometry_segmentation.ipynb`。在浏览器顶部选择 **Run → Run All Cells**，中文界面选择 **运行 → 运行所有单元格**。
-4. 第 5 节给出 64 张测试图的平均分，第 6 节展示一张成功预测和一张失败预测，第 7 节可以自己改对比度。改好当前格后按 **Shift + Enter** 重新执行。
-5. 第 9 节的前两列画的是同一组图形，第二列把颜色反了过来。背景变亮后，模型把哪些地方也算进了前景？第 10 节再试着给圆和矩形分别标上类别。
+2. 在能看到 `geometry_segmentation/`、`tests/` 和 `requirements.txt` 的目录打开终端。按[安装说明](geometry_segmentation/README.md#运行实验)创建 Python 3.12 环境，安装依赖并运行测试。遇到下载问题，见 [pip 找不到 torch 怎么办](geometry_segmentation/README.md#pip-找不到-torch-怎么办)。
+3. 在 Windows PowerShell 里用 `.\.venv\Scripts\python.exe -m notebook geometry_segmentation/geometry_segmentation.ipynb` 打开实验。若已经激活环境，把开头的 `.\.venv\Scripts\python.exe` 换成 `python`。
+4. 在 Jupyter 里选 **Run → Run All Cells**（运行 → 运行所有单元格）。页面可能马上跳到第 10 节。等第 9 节图下出现本次的“选做实验完成”和时间，再按 **Ctrl + S**。只跑基础实验时，看第 7 节图下的“基础实验完成”。[怎样看进度](geometry_segmentation/README.md#跑一次完整实验)
+5. 第 5 节给出 64 张图的测试均值。看完第 6 节的成功和失败预测，可以在第 7 节改对比度，按 **Shift + Enter** 重跑这一格。第 9 节把同一张图反色，第 10 节留了一道多类别思考题。
 
 ## 在哪里看结果
+
+想把刚跑完的结果发给同学？保存 Notebook 后，在仓库根目录另开一个 PowerShell 窗口，运行 `.\.venv\Scripts\python.exe -m geometry_segmentation.export_html`。只做基础实验时在末尾加 `--basic`。把 `geometry_segmentation/outputs/` 下生成的 HTML 发给对方即可，图片和公式都能离线查看。
 
 刚打开 Notebook 就能看到图，是因为文件保存了上一次执行的输出。**要看自己刚跑出的预测，打开第 6 节，或在本地打开 `geometry_segmentation/outputs/prediction_comparison.png`。** 重新执行该格会更新同名图片，可以通过文件的修改时间核对。
 
@@ -31,7 +33,8 @@
 | 训练损失和验证曲线 | Notebook 第 4 节，`outputs/training_curves.png` | 完成训练并执行画曲线的单元格后 |
 | 测试集平均 IoU、Dice | Notebook 第 5 节的 `Held-out test` 输出 | 用训练好的模型评估后 |
 | BCE 和 Soft Dice 在六组图上的表现 | 第 9 节的表格和 `outputs/loss_study.png`（[随书示例](geometry_segmentation/assets/loss_study.png)） | 运行最后一个代码格后更新。图中标的是单张得分，图下比较的是小圆组的平均 IoU |
-| 包含代码和输出的完整副本 | `geometry_segmentation/outputs/geometry_segmentation.ipynb` 或同名 `.html` | [执行对应导出命令](geometry_segmentation/README.md#保存完整运行结果)后 |
+| 离线阅读的网页 | `outputs/geometry_segmentation.html` 或 `outputs/geometry_segmentation-basic.html` | [导出已保存的结果](geometry_segmentation/README.md#保存完整运行结果)时更新，默认不重跑训练 |
+| 带输出的 Notebook 副本 | `outputs/geometry_segmentation.ipynb` | [从头运行并另存一份](geometry_segmentation/README.md#从头运行并另存一份)后生成 |
 
 ## 代码和资料在哪里
 
@@ -46,6 +49,7 @@
 | 改插图配色、标注或排版 | [figures.py](geometry_segmentation/figures.py) |
 | 排查权重没有更新的原因 | [训练检查](geometry_segmentation/training_checks.py) · [测试用例](tests/test_training_checks.py) · [排查方法](geometry_segmentation/README.md#怎样判断权重真的更新了) |
 | 检查运行环境、数据、指标和 Notebook | [依赖](requirements.txt) · [单元测试](tests/) · [推送和拉取请求的自动检查](.github/workflows/test.yml) |
+| 查离线导出和网页检查 | [导出脚本](geometry_segmentation/export_html.py) · [导出测试](tests/test_export_html.py) |
 | 选做真实照片分割 | [Oxford-IIIT Pet 教程](geometry_segmentation/README.md#运行-oxford-iiit-pet-实验) · [数据读取](geometry_segmentation/pet_data.py) · [训练与评估](geometry_segmentation/pet_experiment.py) |
 | 查找外部插图和实验图的出处 | [图片来源、使用说明和原图链接](geometry_segmentation/assets/SOURCES.md) |
 
